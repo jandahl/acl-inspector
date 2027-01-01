@@ -9,6 +9,7 @@ from pathlib import Path
 from webui import settings as settings_mod
 from webui.handlers import register_api
 from webui.router import Request, Router
+from webui.handlers.static import register_static
 from webui.state import AppState
 
 
@@ -42,6 +43,15 @@ class RouterTest(unittest.TestCase):
         response = self.router.dispatch(request)
         self.assertEqual(response.status, 200)
         self.assertIn(b"OBJ", response.body)
+
+    def test_core_browser_assets(self):
+        register_static(self.router, self.state)
+        for name in ("singularity.js", "interaction.js", "navigation.js", "tasks.js", "view.js", "singularity.css"):
+            request = Request(method="GET", path=f"/static/core/{name}", query={}, headers={}, body=b"")
+            response = self.router.dispatch(request)
+            self.assertEqual(response.status, 200)
+            self.assertTrue(response.body)
+            self.assertEqual(response.headers["Content-Type"], "text/css" if name.endswith(".css") else "text/javascript")
 
     def test_unknown_route(self):
         request = Request(

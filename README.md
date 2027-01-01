@@ -366,3 +366,12 @@ Future goals
   - By default, rules with `any` endpoints are ignored to reduce noise.
   - CLI: pass `--include-any` to include such rules.
   - Web UI: check “Include rules with 'any'” in the form.
+
+### Shared search interface
+
+The `/singularity` page uses the browser shell bundled with the pinned
+`singularity-core` Python dependency. Install the project dependencies before
+starting the web server. ACL search, ranking, routes and theme preferences
+remain application-owned in `webui/static/core-search.js` and
+`webui/static/singularity.js`. Core assets are served under
+`/static/core/` by the web server.
