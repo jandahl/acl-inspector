@@ -17,11 +17,12 @@ requires-python = ">=3.9"
 # textual + rich.
 dependencies = [
     "ciscoconfparse2>=0.9.18",
+    "singularity-core @ git+https://github.com/jandahl/singularity-core.git@f8089bc68ed8c8beec1f6e8bf789a648c7c1ac80",
 ]
 
 [project.optional-dependencies]
 tui = [
-    "singularity-core[tui] @ git+https://github.com/jandahl/singularity-core.git@26caef8398ad46ce31731b11e9d89145e1b53a02",
+    "singularity-core[tui] @ git+https://github.com/jandahl/singularity-core.git@f8089bc68ed8c8beec1f6e8bf789a648c7c1ac80",
     "rich>=13.0",
     "textual>=0.60",
 ]
@@ -32,7 +33,7 @@ dev = [
     "flake8",
 ]
 test = [
-    "singularity-core[tui] @ git+https://github.com/jandahl/singularity-core.git@26caef8398ad46ce31731b11e9d89145e1b53a02",
+    "singularity-core[tui] @ git+https://github.com/jandahl/singularity-core.git@f8089bc68ed8c8beec1f6e8bf789a648c7c1ac80",
     # Browser binary must match the package version; re-run
     # `playwright install chromium` after upgrading.
     "playwright>=1.40",

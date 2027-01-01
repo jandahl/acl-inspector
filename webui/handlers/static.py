@@ -40,6 +40,21 @@ def register_static(router: Router, state: Optional[AppState] = None) -> None:
 
         router.add("GET", f"/static/{name}", handler)
 
+    from singularity_core.web import WEB_ASSETS, read_web_asset
+
+    for name in WEB_ASSETS:
+        data = read_web_asset(name)
+        mime = "text/javascript" if name.endswith(".js") else "text/css"
+
+        def core_asset(_request: Request, *, data=data, mime=mime) -> Response:
+            return Response(status=200, headers={
+                "Content-Type": mime,
+                "Cache-Control": "no-cache",
+                "Content-Length": str(len(data)),
+            }, body=data)
+
+        router.add("GET", f"/static/core/{name}", core_asset)
+
     if state is None:
         return
 

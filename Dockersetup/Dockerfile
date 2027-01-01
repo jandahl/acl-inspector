@@ -31,6 +31,11 @@ RUN pip install --no-cache-dir --require-hashes -r /app/requirements-external.lo
 # Copy application code (see .dockerignore at repo root for exclusions)
 COPY . /app
 
+# Keep this revision aligned with the singularity-core pin in pyproject.toml.
+# The source archive avoids requiring Git in the runtime image.
+RUN pip install --no-cache-dir --no-deps \
+    https://github.com/jandahl/singularity-core/archive/f8089bc68ed8c8beec1f6e8bf789a648c7c1ac80.zip
+
 # Pre-compile bytecode so appuser (who cannot write to root-owned __pycache__
 # dirs) never hits a PermissionError at runtime.
 # Also ensure the cache dir is writable and home writes go to /tmp.

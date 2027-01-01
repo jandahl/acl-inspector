@@ -875,3 +875,15 @@ label.is-disabled {
     justify-self: flex-start;
   }
 }
+
+/* The shared search shell inherits the host theme. */
+#acl-core-search {
+  width: 100%;
+  --sg-bg: transparent;
+  --sg-panel: var(--sg-bg-surface);
+  --sg-line: var(--sg-border);
+  --sg-muted: var(--sg-text-muted);
+  --sg-hover: var(--sg-suggestion-hover);
+}
+#acl-core-search [data-sg=results] button { flex-wrap: wrap; }
+#acl-core-search [data-sg=output] a { color: var(--sg-accent); }

@@ -127,6 +127,17 @@ access-list OUT extended permit tcp object OBJ_HOST object OBJ_WEB eq 443
         page.click("div.actions-run[data-tab='find'] button[type=submit]")
         page.wait_for_selector("div.results pre")
 
+    def test_singularity_shared_search(self):
+        page = self._new_page()
+        page.goto(f"http://127.0.0.1:{self._port}/singularity")
+        page.get_by_label("Search ACL objects").fill("OBJ_HOST")
+        page.get_by_role("button", name="OBJ_HOST", exact=False).first.click()
+        page.get_by_role("button", name="Inspect object").click()
+        page.get_by_role("link", name="Open Inspect object").wait_for()
+        page.keyboard.press("Escape")
+        page.keyboard.press("Escape")
+        self.assertTrue(page.get_by_label("Search ACL objects").is_visible())
+
     def test_find_host_results_and_suggestions(self):
         page = self._new_page()
         self._goto_root(page)

@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="light dark">
     <title>Singularity · ACL Inspector</title>
     <link rel="stylesheet" href="/static/themes.css">
+    <link rel="stylesheet" href="/static/core/singularity.css">
     <link rel="stylesheet" href="/static/singularity.css">
     <script>
       window.SINGULARITY_DATA = $singularity_payload;
@@ -60,64 +61,7 @@
           </button>
         </div>
       </header>
-      <section class="singularity-search">
-        <label class="visually-hidden" for="singularity-query">Search</label>
-        <div class="search-field">
-          <input
-            id="singularity-query"
-            type="search"
-            name="q"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="Start typing…"
-            data-role="query"
-          >
-          <div class="search-glow" aria-hidden="true"></div>
-        </div>
-        <p class="search-hint" data-role="search-hint"></p>
-      </section>
-      <section class="singularity-suggestions" data-state="idle">
-        <ul class="suggestion-list" data-role="suggestions" aria-live="polite"></ul>
-        <div class="suggestion-empty" data-role="empty-state">
-          <strong>Nothing yet.</strong>
-          <span>Try the primary object name, an IP address, or even a partial match.</span>
-        </div>
-        <div class="suggestion-error" data-role="error-state" hidden></div>
-      </section>
-      <section class="singularity-details" data-role="details" hidden>
-        <div class="details-card">
-          <div class="details-head">
-            <span class="details-chip" data-role="selected-type">Object</span>
-            <h2 data-role="selected-label">Object</h2>
-            <p data-role="selected-meta">Ready when you are.</p>
-          </div>
-          <div class="details-actions">
-            <button class="action-primary" type="button" data-role="copy-value">Copy name</button>
-            <a class="action-primary" data-action="inspect" target="_blank" rel="noopener">Open full inspector</a>
-          </div>
-          <button class="action-ghost" type="button" data-role="reveal" aria-expanded="false">
-            <span class="reveal-open">Show the rest of the controls</span>
-            <span class="reveal-close">Hide extra controls</span>
-          </button>
-          <div class="details-more" data-role="advanced" hidden>
-            <div class="details-columns">
-              <div class="column">
-                <h3>Routes</h3>
-                <ul>
-                  <li><a data-action="inspect" target="_blank" rel="noopener">Inspect this object</a></li>
-                  <li><a data-action="compare" target="_blank" rel="noopener">Start a compare</a></li>
-                  <li><a data-action="packet" target="_blank" rel="noopener">Check a packet</a></li>
-                  <li><a data-action="find" target="_blank" rel="noopener">Search across configs</a></li>
-                </ul>
-              </div>
-              <div class="column details-note">
-                <h3>Context</h3>
-                <p>Singularity already searches every cached config. Pick a result to jump straight to the right view.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <div id="acl-core-search"></div>
     </main>
     <div class="settings-overlay" data-role="settings-overlay" hidden>
       <div class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
@@ -198,5 +142,6 @@
       </div>
     </div>
     <script src="/static/singularity.js" type="module"></script>
+    <script src="/static/core-search.js" type="module"></script>
   </body>
 </html>
