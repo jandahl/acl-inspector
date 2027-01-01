@@ -87,3 +87,22 @@ To explore the widget tree:
 textual console
 # Then run the app in another terminal
 ```
+
+## Singularity Core integration
+
+The TUI imports its search, suggestion and action widgets and its navigation
+engine from `singularity-core` 0.2.0. The application retains its detail views,
+settings, export and domain operations. Node.js 18 or newer is required for the
+local engine process.
+
+The TUI extra installs the core from a pinned Git commit. Git and Node.js
+are required for this installation.
+
+```sh
+python3 -m pip install -e '.[tui]'
+python3 -m tui
+```
+
+For local core development, install the editable core after installing this
+project with its TUI extra. The pinned revision remains the release default. Run the TUI checks with
+`python3 -m unittest discover -s tests -p 'test_tui*.py'`.

@@ -21,6 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 tui = [
+    "singularity-core[tui] @ git+https://github.com/jandahl/singularity-core.git@26caef8398ad46ce31731b11e9d89145e1b53a02",
     "rich>=13.0",
     "textual>=0.60",
 ]
@@ -31,6 +32,7 @@ dev = [
     "flake8",
 ]
 test = [
+    "singularity-core[tui] @ git+https://github.com/jandahl/singularity-core.git@26caef8398ad46ce31731b11e9d89145e1b53a02",
     # Browser binary must match the package version; re-run
     # `playwright install chromium` after upgrading.
     "playwright>=1.40",
