@@ -22,6 +22,8 @@ from textual.binding import Binding
 from textual.css.query import NoMatches
 from rich.text import Text
 
+from singularity_core import Navigation
+from singularity_core.screens import ScreenNavigationMixin
 from .widgets.search_bar import SearchBar
 from .widgets.suggestion_list import SuggestionList
 from .widgets.status_bar import StatusBar
@@ -98,7 +100,7 @@ class ParsedConfigStore(MutableMapping):
             return default
 
 
-class SingularityApp(App):
+class SingularityApp(ScreenNavigationMixin, App):
     """ACL-inspector Singularity TUI main application."""
 
     CSS = """
@@ -333,6 +335,7 @@ class SingularityApp(App):
         vendor_targets: Optional[List[tuple]] = None,
     ):
         super().__init__()
+        self.navigation = Navigation()
         self.vendor = vendor
         self.config_path = config_path
         self.vdom = vdom
@@ -348,7 +351,6 @@ class SingularityApp(App):
         self.selected_object: Optional[Dict[str, Any]] = None
         self.drill_down_active = False
         self.last_selected_index = 0  # Track which item was selected
-        self.modal_depth = 0
         self.title_summary = f"[{self.vendor.upper()}] {self.config_path or 'No config loaded'}"
         self.loaded_vendors: Set[str] = set()
         self.is_directory: bool = False
@@ -390,7 +392,7 @@ class SingularityApp(App):
             with Vertical(id="search-container"):
                 yield Static(self.title_summary, classes="title")
                 yield Static("", id="vendor-hint")
-                yield SearchBar(placeholder="Type to search objects, ACLs, hosts...")
+                yield SearchBar(navigation=self.navigation, placeholder="Type to search objects, ACLs, hosts...")
 
             # Breadcrumb section (hidden until item selected)
             with Vertical(id="breadcrumb-container"):
@@ -398,11 +400,11 @@ class SingularityApp(App):
 
             # Suggestions/results section
             with Vertical(id="suggestions-container"):
-                yield SuggestionList()
+                yield SuggestionList(navigation=self.navigation)
 
             # Action tabs section (hidden until item selected)
             with Vertical(id="actions-container"):
-                yield ActionTabs()
+                yield ActionTabs(navigation=self.navigation)
 
             # Detail section (hidden until tab selected)
             with Vertical(id="detail-container"):
@@ -442,81 +444,26 @@ class SingularityApp(App):
         self._apply_caps_to_tabs(self.vendor, self.parsed_config)
 
     def on_key(self, event) -> None:
-        """Smart keyboard routing based on context."""
-        key = event.key
-
-        if self.modal_depth > 0:
+        """Route the main screen through Singularity's shared key handler."""
+        if self.navigation.state["screens"]:
             return
+        from textual.widgets import Input
+        from singularity_core.keys import route_keys
 
-        # FIX #5a: Printable characters - additive typing (don't auto-focus in drill-down mode)
-        if len(key) == 1 and key.isprintable():
-            search_bar = self.query_one(SearchBar)
-
-            # If in drill-down mode and typing, exit drill-down and append to search
-            if self.drill_down_active and not search_bar.has_focus:
-                # Exit drill-down mode first
-                self.action_close_detail_or_clear()
-                # Append the character to search
-                search_bar.value = search_bar.value + key
-                search_bar.focus()
-                # Move cursor to end
-                search_bar.cursor_position = len(search_bar.value)
-                event.prevent_default()
-                return
-
-            # If not in drill-down and search bar doesn't have focus, focus it
-            if not search_bar.has_focus and not self.drill_down_active:
-                search_bar.focus()
-                # Let the event propagate to SearchBar
-                return
-
-        # FIX #1: Up/Down arrows: unified focus for search+results
-        if key in ("up", "down", "j", "k"):
-            suggestions_container = self.query_one("#suggestions-container")
-            if "collapsed" not in suggestions_container.classes:
-                # Results are visible - search bar and suggestions share focus
-                suggestions = self.query_one(SuggestionList)
-                if suggestions.results:
-                    search_bar = self.query_one(SearchBar)
-                    # If list has focus, let it handle navigation to avoid double-steps
-                    if suggestions.has_focus:
-                        return
-                    # If search bar has focus, steer the suggestion list directly
-                    if search_bar.has_focus:
-                        if key in ("down", "j"):
-                            suggestions.selected_index = min(
-                                len(suggestions.results) - 1,
-                                suggestions.selected_index + 1
-                            )
-                        elif key in ("up", "k"):
-                            suggestions.selected_index = max(0, suggestions.selected_index - 1)
-                        event.prevent_default()
-                        return
-
-        # Emergency exit: Ctrl+C should quit immediately
-        if key == "ctrl+c":
-            try:
-                print("\n\n", flush=True)
-            except Exception:
-                pass
-            os._exit(0)
-
-        # Left/Right arrows: change tabs in one step when in drill-down mode
-        if key in ("left", "right") and self.drill_down_active:
-            from textual.widgets import Input
-            focused = self.focused
-            # Allow tab switching even when filter/path inputs have focus
-            filter_inputs = {"filter-protocol", "filter-port", "filter-action", "path-src", "path-dst", "path-proto", "path-port"}
-            if isinstance(focused, Input) and getattr(focused, "id", None) not in filter_inputs:
-                return
-            action_tabs = self.query_one(ActionTabs)
-            if key == "left":
-                action_tabs._select_previous_tab()
-            else:
-                action_tabs._select_next_tab()
-            action_tabs.focus()
-            event.prevent_default()
+        if event.key == "ctrl+c":
+            self.exit()
             return
+        focused = self.focused if self.screen_stack else None
+        tab_inputs = {"filter-protocol", "filter-port", "filter-action",
+                      "path-src", "path-dst", "path-proto", "path-port"}
+        search = self.query_one(SearchBar)
+        if isinstance(focused, Input) and focused is not search and focused.id not in tab_inputs:
+            return
+        route_keys(event, search=search, suggestions=self.query_one(SuggestionList),
+                   tabs=self.query_one(ActionTabs) if self.drill_down_active else None,
+                   drilling=self.drill_down_active,
+                   close=self.action_close_detail_or_clear, tab_input_ids=tab_inputs,
+                   focused=focused)
 
     def _default_path_for_vendor(self, vendor: str) -> Path:
         env_map = {
@@ -988,6 +935,8 @@ class SingularityApp(App):
             self.clear_results()
             return
 
+        if self.navigation.state["query"] != message.value:
+            self.navigation.query(message.value)
         results = self._search_objects(query)
         logger.debug(f"Found {len(results)} matching objects for query '{query}'")
 
@@ -1009,6 +958,8 @@ class SingularityApp(App):
         """Handle item selection - enter drill-down mode."""
         logger.info(f"Item selected: {message.item['name']}")
 
+        suggestions = self.query_one(SuggestionList)
+        self.navigation.send("select", index=suggestions.selected_index)
         self.selected_object = message.item
         self.drill_down_active = True
         self.current_tab_id = "details"
@@ -1510,6 +1461,9 @@ class SingularityApp(App):
                 logger.error(f"Path check failed: {e}", exc_info=True)
                 self.notify(f"Path check error: {str(e)}", severity="error", timeout=10)
 
+    def on_unmount(self):
+        self.navigation.close()
+
     def action_quit(self) -> None:
         """Quit the application."""
         self.exit()
@@ -1635,6 +1589,9 @@ class SingularityApp(App):
     def action_close_detail_or_clear(self) -> None:
         """Exit drill-down mode (FIX #4: don't clear search)."""
         if self.drill_down_active:
+            self.navigation.send("back")
+            if self.navigation.state["stage"] == "selected":
+                self.navigation.send("back")
             # Exit drill-down mode
             self.drill_down_active = False
             self.selected_object = None
@@ -1696,16 +1653,9 @@ class SingularityApp(App):
         self.settings.set("display", "theme", self.theme)
         self.settings.save()
 
-    def _push_modal_screen(self, screen, callback=None) -> None:
-        """Push a modal screen and track modal depth for key handling."""
-
-        def _wrapped(result):
-            self.modal_depth = max(0, self.modal_depth - 1)
-            if callback:
-                callback(result)
-
-        self.modal_depth += 1
-        super().push_screen(screen, _wrapped)
+    def _push_modal_screen(self, screen, callback=None):
+        """Push an application screen through the shared navigation history."""
+        return self.push_named_screen(screen, callback)
 
     def action_open_menu(self) -> None:
         """Open the main menu modal."""
